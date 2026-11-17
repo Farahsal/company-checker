@@ -15,9 +15,9 @@ type Props = {
   
     return (
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="shrink-0">
-        {/* grey background circle */}
+        // grey background circle
         <circle cx={size / 2} cy={size / 2} r={radius} fill="white" stroke="#F1F2F6" strokeWidth={stroke} />
-        {/* colored part */}
+        // colored part
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -29,7 +29,7 @@ type Props = {
           strokeDasharray={`${coloredLength} ${fullLength}`}
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
         />
-        {/* the number in the middle */}
+        // the number in the middle
         <text x="50%" y="50%" textAnchor="middle" dominantBaseline="central" fontSize={size * 0.3} fontWeight={700} fill="#111827">
           {score}
         </text>
