@@ -1,4 +1,5 @@
 import { StatCard } from "../components/StatCard";
+import { QuickDrop } from "../components/QuickDrop";
 
 export default function Home() {
   return (
@@ -7,7 +8,7 @@ export default function Home() {
       <p className="mt-1.5 text-base text-[#6B7280]">
         2 of your last 5 files need fixes.
       </p>
-
+      <QuickDrop />
       <div className="mt-6 grid grid-cols-3 gap-4">
         <StatCard label="Pass rate" value="67%" note="16 of 24 files passed" />
         <StatCard label="Average score" value="81" note="Just above the pass mark of 80" />
