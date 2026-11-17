@@ -20,8 +20,9 @@ export default function Home() {
       <div className="mt-6 grid grid-cols-2 gap-4">
         <NeedsAttention />
         <CommonMistakes />
-        <RecentChecks />
+       
       </div>
+      <RecentChecks />
     </div>
   );
 }
