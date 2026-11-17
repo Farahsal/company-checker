@@ -1,5 +1,6 @@
 import { StatCard } from "../components/StatCard";
 import { QuickDrop } from "../components/QuickDrop";
+import { NeedsAttention } from "../components/NeedsAttention";
 
 export default function Home() {
   return (
@@ -13,6 +14,9 @@ export default function Home() {
         <StatCard label="Pass rate" value="67%" note="16 of 24 files passed" />
         <StatCard label="Average score" value="81" note="Just above the pass mark of 80" />
         <StatCard label="This week" value="5 checks" note="3 passed, 2 need fixes" />
+      </div>
+      <div className="mt-6 grid grid-cols-2 gap-4">
+        <NeedsAttention />
       </div>
     </div>
   );
