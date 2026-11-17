@@ -1,6 +1,7 @@
 import { StatCard } from "../components/StatCard";
 import { QuickDrop } from "../components/QuickDrop";
 import { NeedsAttention } from "../components/NeedsAttention";
+import { CommonMistakes } from "../components/CommonMistakes";
 
 export default function Home() {
   return (
@@ -17,6 +18,7 @@ export default function Home() {
       </div>
       <div className="mt-6 grid grid-cols-2 gap-4">
         <NeedsAttention />
+        <CommonMistakes />
       </div>
     </div>
   );
