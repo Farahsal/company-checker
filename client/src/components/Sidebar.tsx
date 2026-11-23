@@ -19,12 +19,16 @@ export function Sidebar() {
       </Link>
 
       {/* New check button */}
-      <Link
-        to="/upload"
-        className="mb-3 flex min-h-11 items-center justify-center gap-2 rounded-[10px] bg-[#4F46E5] text-sm font-semibold text-white hover:bg-[#4338CA]"
-      >
-        <Plus className="size-4.5" /> New check
-      </Link>
+      <NavLink
+  to="/upload"
+  className={({ isActive }) =>
+    `mb-3 flex min-h-11 items-center justify-center gap-2 rounded-[10px] bg-[#4F46E5] text-sm font-semibold text-white hover:bg-[#4338CA] ${
+      isActive ? "ring-3 ring-[#C7CBF5]" : ""
+    }`
+  }
+>
+  <Plus className="size-4.5" /> New check
+</NavLink>
 
       {/* Menu links */}
       {links.map(({ to, label, icon: Icon }) => (

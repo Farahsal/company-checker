@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { ScoreRing } from "./ScoreRing";
 
 // Fake data for now. Later this comes from the backend.
@@ -24,7 +25,7 @@ export function NeedsAttention() {
                 {file.mustFix} must-fix {file.mustFix === 1 ? "issue" : "issues"}
               </div>
             </div>
-            <span className="text-sm font-semibold text-[#4338CA]">Fix now →</span>
+            <Link to="/results/1" className="text-sm font-semibold text-[#4338CA]">Fix now →</Link>
           </div>
         ))}
       </div>
