@@ -1,7 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import { ScoreRing } from "./ScoreRing";
 import { StatusPill } from "./StatusPill";
-
+import { Link } from "react-router";
 // Fake data for now. Later this comes from the backend.
 const checks = [
   { name: "Q4-sales-pitch.pptx", score: 58, date: "Today", passed: false },
@@ -25,7 +25,7 @@ export function RecentChecks() {
           className="flex items-center gap-3.5 border-t border-[#F1F2F6] px-1 py-3 hover:bg-[#F5F6FA]"
         >
           <ScoreRing score={check.score} />
-          <span className="flex-1 text-sm font-semibold text-[#111827]">{check.name}</span>
+          <Link to="/history" className="text-sm font-semibold text-[#4338CA]">See all</Link>
           <span className="text-[13px] text-[#6B7280]">{check.date}</span>
           <StatusPill passed={check.passed} />
           <ChevronRight className="size-4.5 text-[#9CA3AF]" />
