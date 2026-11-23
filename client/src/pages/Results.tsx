@@ -1,9 +1,20 @@
+import { useState } from "react";
 import { Link } from "react-router";
 import { Download, RotateCw } from "lucide-react";
 import { ScoreRing } from "../components/ScoreRing";
 import { issues, scan } from "../mocks/scan";
 
+import { IssueCard } from "../components/IssueCard";
+import { IssueRow } from "../components/IssueRow";
+import type { Severity } from "../mocks/scan";
+
+const SECTIONS: { key: Severity; label: string; dot: string }[] = [
+  { key: "must", label: "Must fix", dot: "bg-[#DC2626]" },
+  { key: "should", label: "Should fix", dot: "bg-[#F59E0B]" },
+  { key: "nice", label: "Nice to have", dot: "bg-[#3B82F6]" },
+];
 export default function Results() {
+  const [filter, setFilter] = useState<"all" | Severity>("all");
   const mustCount = issues.filter((i) => i.severity === "must").length;
   const rulesPassed = scan.categories.reduce((sum, c) => sum + c.passed, 0);
   const rulesTotal = scan.categories.reduce((sum, c) => sum + c.total, 0);
@@ -69,7 +80,49 @@ export default function Results() {
         </div>
       </div>
 
-      {/* Issues list comes in part 2 */}
+            {/* Filter buttons */}
+            <div className="flex flex-wrap gap-2">
+        {(["all", "must", "should", "nice"] as const).map((key) => {
+          const count = key === "all" ? issues.length : issues.filter((i) => i.severity === key).length;
+          const label = key === "all" ? "All" : SECTIONS.find((s) => s.key === key)!.label;
+          return (
+            <button
+              key={key}
+              onClick={() => setFilter(key)}
+              className={`min-h-10 rounded-full border px-4 text-sm ${
+                filter === key
+                  ? "border-[#111827] bg-[#111827] font-semibold text-white"
+                  : "border-[#E8EAF0] bg-white font-medium text-[#111827] hover:bg-[#F1F2F6]"
+              }`}
+            >
+              {label} · {count}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* One section per severity */}
+      {SECTIONS.filter((s) => filter === "all" || filter === s.key).map((section) => {
+        const list = issues.filter((i) => i.severity === section.key);
+        return (
+          <div key={section.key} className="flex flex-col gap-3">
+            <h2 className="flex items-center gap-2 font-bold text-[#111827]">
+              <span className={`size-2.5 rounded-full ${section.dot}`} />
+              {section.label} · {list.length}
+            </h2>
+
+            {section.key === "must" ? (
+              list.map((issue) => <IssueCard key={issue.id} issue={issue} />)
+            ) : (
+              <div className="overflow-hidden rounded-[16px] border border-[#E8EAF0] bg-white">
+                {list.map((issue) => (
+                  <IssueRow key={issue.id} issue={issue} />
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
