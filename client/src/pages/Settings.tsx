@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Plus, X } from "lucide-react";
 import { RuleGroup } from "../components/RuleGroup";
 import { defaultBrand, defaultRules } from "../mocks/settings";
+import type { Rule } from "../mocks/settings";
 
 const CATEGORIES = ["Branding", "Content", "Legal", "Layout"] as const;
 
@@ -37,6 +38,13 @@ export default function Settings() {
   }
   function changeSeverity(id: string, severity: "must" | "should" | "nice") {
     setRules(rules.map((r) => (r.id === id ? { ...r, severity } : r)));
+  }
+  function addRule(rule: Rule) {
+    setRules([...rules, rule]);
+  }
+
+  function deleteRule(id: string) {
+    setRules(rules.filter((r) => r.id !== id));
   }
   function save() {
     // Later this sends everything to the backend.
@@ -178,13 +186,17 @@ export default function Settings() {
         </div>
 
         {CATEGORIES.map((category, i) => (
-          <RuleGroup
-            key={category}
-            title={category}
-            rules={rules.filter((r) => r.category === category)}
-            startOpen={i === 0}
-            onToggle={toggleRule}
-            onSeverityChange={changeSeverity}/>
+                    <RuleGroup
+                    key={category}
+                    title={category}
+                    rules={rules.filter((r) => r.category === category)}
+                    startOpen={i === 0}
+                    onToggle={toggleRule}
+                    onSeverityChange={changeSeverity}
+                    onAdd={addRule}
+                    onDelete={deleteRule}
+                  />
+            
         ))}
       </div>
     </div>

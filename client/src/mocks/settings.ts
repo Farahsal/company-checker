@@ -12,14 +12,18 @@ export const defaultBrand = {
     ],
   };
   
-  export type Rule = {
-    id: string;
-    category: "Branding" | "Content" | "Legal" | "Layout";
-    name: string;
-    description: string;
-    severity: "must" | "should" | "nice";
-    enabled: boolean;
-  };
+  export type CheckType = "must_not_contain" | "must_contain" | "every_slide";
+
+export type Rule = {
+  id: string;
+  category: "Branding" | "Content" | "Legal" | "Layout";
+  name: string;
+  description: string;
+  severity: "must" | "should" | "nice";
+  enabled: boolean;
+  custom?: boolean;
+  check?: { type: CheckType; text: string };
+};
   
   export const defaultRules: Rule[] = [
     { id: "BR-01", category: "Branding", name: "Only use approved fonts", description: "Flags any font not on your list", severity: "must", enabled: true },
