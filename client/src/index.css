@@ -1,6 +1,57 @@
 @import "tailwindcss";
 
+/*
+  All colors are defined ONCE here.
+  - In CSS files, use them as:  var(--color-primary)
+  - In Tailwind classes, use them as:  bg-primary, text-ink, border-line
+  To change a color everywhere, change it here.
+*/
+@theme {
+  /* Backgrounds */
+  --color-page: #F5F6FA;            /* page background */
+  --color-card: #FFFFFF;            /* cards, sidebar */
+  --color-soft: #F1F2F6;            /* light grey areas, pills */
+
+  /* Lines */
+  --color-line: #E8EAF0;            /* card borders */
+  --color-input-line: #D1D5DB;      /* input and button borders */
+
+  /* Text */
+  --color-ink: #111827;             /* main text */
+  --color-muted: #6B7280;           /* secondary text */
+  --color-subtle: #9CA3AF;          /* icons, chevrons */
+
+  /* Brand (indigo) */
+  --color-primary: #4F46E5;         /* buttons */
+  --color-primary-dark: #4338CA;    /* hover, links */
+  --color-primary-soft: #EEF0FF;    /* active menu, tip boxes */
+  --color-primary-line: #C7CBF5;    /* dashed drop zone */
+
+  /* Passed (green) */
+  --color-pass: #16A34A;
+  --color-pass-bg: #ECFDF3;
+  --color-pass-text: #15803D;
+
+  /* Must fix (red) */
+  --color-must: #DC2626;
+  --color-must-bg: #FEF2F2;
+  --color-must-text: #B91C1C;
+
+  /* Should fix (amber) */
+  --color-should: #F59E0B;
+  --color-should-bg: #FFF7E6;
+  --color-should-text: #B45309;
+
+  /* Nice to have (blue) */
+  --color-nice: #3B82F6;
+  --color-nice-bg: #EFF6FF;
+  --color-nice-text: #1D4ED8;
+}
+
+/* Styles for the whole page */
 body {
-  background: #F5F6FA;
+  margin: 0;
+  background: var(--color-page);
+  color: var(--color-ink);
   font-family: "Plus Jakarta Sans", sans-serif;
 }

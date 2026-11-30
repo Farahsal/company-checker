@@ -1,15 +1,17 @@
+import styles from "./StatCard.module.css";
+
 type Props = {
-    label: string;
-    value: string;
-    note: string;
-  };
-  
-  export function StatCard({ label, value, note }: Props) {
-    return (
-      <div className="rounded-[16px] border border-[#E8EAF0] bg-white p-5">
-        <div className="text-[13px] font-medium text-[#6B7280]">{label}</div>
-        <div className="mt-1.5 text-[28px] font-bold text-[#111827]">{value}</div>
-        <div className="mt-2.5 text-[13px] text-[#6B7280]">{note}</div>
-      </div>
-    );
-  }
+  label: string;
+  value: string;
+  note: string;
+};
+
+export function StatCard({ label, value, note }: Props) {
+  return (
+    <div className={styles.card}>
+      <div className={styles.label}>{label}</div>
+      <div className={styles.value}>{value}</div>
+      <div className={styles.note}>{note}</div>
+    </div>
+  );
+}
