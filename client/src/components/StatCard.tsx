@@ -1,5 +1,3 @@
-import styles from "./StatCard.module.css";
-
 type Props = {
   label: string;
   value: string;
@@ -8,10 +6,10 @@ type Props = {
 
 export function StatCard({ label, value, note }: Props) {
   return (
-    <div className={styles.card}>
-      <div className={styles.label}>{label}</div>
-      <div className={styles.value}>{value}</div>
-      <div className={styles.note}>{note}</div>
+    <div className="rounded-[16px] border border-line bg-card p-5">
+      <div className="text-[13px] font-medium text-muted">{label}</div>
+      <div className="mt-1.5 text-[28px] font-bold text-ink">{value}</div>
+      <div className="mt-2.5 text-[13px] text-muted">{note}</div>
     </div>
   );
 }
