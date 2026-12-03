@@ -139,6 +139,111 @@ function companyNameSpelling(slides: Slide[], settings: BrandSettings): Finding 
       tip: "Keep the key points as short bullets, and move the details to the speaker notes.",
     };
   }
+  // ---------- Rule BR-01: Only use approved fonts ----------
+function approvedFonts(slides: Slide[], settings: BrandSettings): Finding | null {
+    const allowed = settings.fonts.map((f) => f.toLowerCase()); // ["inter", "arial"]
+  
+    const badSlides: number[] = [];
+    const badFonts: string[] = [];
+  
+    for (const slide of slides) {
+      for (const run of slide.runs) {
+        if (!run.font) continue; // no font info: skip
+        const font = run.font.toLowerCase();
+        // "Inter", "Inter Bold"… all count as Inter
+        const isAllowed = allowed.some((a) => font.startsWith(a));
+        if (!isAllowed) {
+          badSlides.push(slide.number);
+          if (!badFonts.includes(run.font)) badFonts.push(run.font);
+        }
+      }
+    }
+  
+    if (badSlides.length === 0) return null;
+  
+    return {
+      ruleId: "BR-01",
+      title: "Font not on your approved list",
+      slides: [...new Set(badSlides)], // remove duplicate slide numbers
+      found: badFonts.join(", "),
+      expected: settings.fonts.join(" or "),
+      tip: `In PowerPoint go to Home › Replace › Replace Fonts, and replace ${badFonts[0]} with ${settings.fonts[0]}. This fixes every slide at once.`,
+    };
+  }
+  
+  // ---------- Rule BR-02: Only use brand colors ----------
+  
+  // "#1E3A8A" → [30, 58, 138]  (red, green, blue)
+  function hexToRgb(hex: string): number[] {
+    const h = hex.replace("#", "");
+    return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+  }
+  
+  // How different two colors are. 0 = identical. Small numbers = very similar.
+  function colorDistance(a: string, b: string): number {
+    const [r1, g1, b1] = hexToRgb(a);
+    const [r2, g2, b2] = hexToRgb(b);
+    return Math.sqrt((r1 - r2) ** 2 + (g1 - g2) ** 2 + (b1 - b2) ** 2);
+  }
+  
+  function brandColors(slides: Slide[], settings: BrandSettings): Finding | null {
+    const palette = settings.colors.map((c) => c.hex);
+    const closeEnough = 40; // colors this close to a brand color are OK
+  
+    const badSlides: number[] = [];
+    const badColors: string[] = [];
+  
+    for (const slide of slides) {
+      for (const run of slide.runs) {
+        if (!run.color) continue;
+        const isBrandColor = palette.some((p) => colorDistance(run.color!, p) <= closeEnough);
+        if (!isBrandColor) {
+          badSlides.push(slide.number);
+          if (!badColors.includes(run.color)) badColors.push(run.color);
+        }
+      }
+    }
+  
+    if (badSlides.length === 0) return null;
+  
+    return {
+      ruleId: "BR-02",
+      title: "Color not in the brand palette",
+      slides: [...new Set(badSlides)],
+      found: badColors.join(", "),
+      expected: palette.join(", "),
+      tip: `Change ${badColors[0]} to one of your brand colors. Saving your brand colors as theme colors puts them one click away.`,
+    };
+  }
+  
+  // ---------- Rule LC-01: Confidential footer on every slide ----------
+  function confidentialFooter(slides: Slide[], settings: BrandSettings): Finding | null {
+    const required = settings.footerText.toLowerCase(); // "confidential"
+  
+    const missing: number[] = [];
+  
+    for (const slide of slides) {
+      // All the footer text on this slide
+      const footer = slide.runs
+        .filter((r) => r.isFooter)
+        .map((r) => r.text)
+        .join(" ")
+        .toLowerCase();
+  
+      if (!footer.includes(required)) missing.push(slide.number);
+    }
+  
+    if (missing.length === 0) return null;
+  
+    return {
+      ruleId: "LC-01",
+      title: "Confidential footer is missing",
+      slides: missing,
+      found: missing.length === slides.length ? "No footer" : `Missing on ${missing.length} of ${slides.length} slides`,
+      expected: `${settings.footerText} – ${settings.companyName}`,
+      tip: `Go to Insert › Header & Footer, tick Footer, type "${settings.footerText} – ${settings.companyName}" and click Apply to All.`,
+    };
+  }
 // ---------- Run all the rules ----------
 export function runRules(slides: Slide[], settings: BrandSettings): Finding[] {
     const results = [
