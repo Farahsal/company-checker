@@ -1,18 +1,34 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { RuleGroup } from "../components/RuleGroup";
-import { defaultBrand, defaultRules } from "../mocks/settings";
 import type { Rule } from "../mocks/settings";
+import { api } from "../lib/api";
 
 const CATEGORIES = ["Branding", "Content", "Legal", "Layout"] as const;
 
 export default function Settings() {
   // Everything the user can edit lives in state
-  const [companyName, setCompanyName] = useState(defaultBrand.companyName);
-  const [footerText, setFooterText] = useState(defaultBrand.footerText);
-  const [fonts, setFonts] = useState(defaultBrand.fonts);
-  const [colors, setColors] = useState(defaultBrand.colors);
-  const [rules, setRules] = useState(defaultRules);
+  const [companyName, setCompanyName] = useState("");
+  const [footerText, setFooterText] = useState("");
+  const [fonts, setFonts] = useState<string[]>([]);
+  const [colors, setColors] = useState<{ name: string; hex: string }[]>([]);
+  const [rules, setRules] = useState<Rule[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  // Load the real data from the server once, when the page opens
+  useEffect(() => {
+    Promise.all([api.getSettings(), api.getRules()])
+      .then(([settings, rulesFromServer]) => {
+        setCompanyName(settings.companyName);
+        setFooterText(settings.footerText);
+        setFonts(settings.fonts);
+        setColors(settings.colors);
+        setRules(rulesFromServer);
+      })
+      .catch(() => setError("Couldn't load your settings. Is the server running?"))
+      .finally(() => setLoading(false));
+  }, []);
 
   // Small inputs for adding things
   const [newFont, setNewFont] = useState("");
@@ -46,15 +62,20 @@ export default function Settings() {
   function deleteRule(id: string) {
     setRules(rules.filter((r) => r.id !== id));
   }
-  function save() {
-    // Later this sends everything to the backend.
-    console.log({ companyName, footerText, fonts, colors, rules });
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2500); // hide the message after 2.5 s
+  async function save() {
+    try {
+      await api.saveSettings({ companyName, footerText, fonts, colors });
+      await api.saveRules(rules);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2500);
+    } catch {
+      setError("Couldn't save. Is the server running?");
+    }
   }
 
   const enabledCount = rules.filter((r) => r.enabled).length;
-
+  if (loading) return <p className="text-muted">Loading your settings…</p>;
+  if (error) return <p className="font-semibold text-must-text">{error}</p>;
   return (
     <div className="flex flex-col gap-6">
       {/* Header */}

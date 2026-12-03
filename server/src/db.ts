@@ -13,7 +13,8 @@ db.exec(`
     description TEXT NOT NULL,
     severity    TEXT NOT NULL,             -- must / should / nice
     enabled     INTEGER NOT NULL DEFAULT 1, -- 1 = on, 0 = off
-    custom      INTEGER NOT NULL DEFAULT 0  -- 1 = added by the user
+    custom      INTEGER NOT NULL DEFAULT 0, -- 1 = added by the user
+    check_json  TEXT                        -- what a custom rule looks for
   );
 
   CREATE TABLE IF NOT EXISTS settings (
