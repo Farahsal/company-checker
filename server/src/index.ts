@@ -4,6 +4,7 @@ import path from "node:path";
 import multer from "multer";
 import cors from "cors";
 import { db } from "./db.js";
+import { readPptx } from "./readers/pptx.js";
 
 const app = express();
 
@@ -136,7 +137,22 @@ app.post("/api/scans", upload.single("file"), (req, res) => {
     const scans = db.prepare("SELECT * FROM scans ORDER BY id DESC").all();
     res.json(scans);
   });
+  // Show what the reader found in an uploaded file (for testing)
+app.get("/api/scans/:id/content", async (req, res) => {
+    const scan = db.prepare("SELECT * FROM scans WHERE id = ?").get(req.params.id) as any;
+    if (!scan) {
+      res.status(404).json({ error: "No check with this id" });
+      return;
+    }
+    if (scan.file_type !== "pptx") {
+      res.json({ message: "Reading PDFs comes later" });
+      return;
+    }
   
+    const filePath = path.join(UPLOAD_DIR, `scan-${scan.id}.pptx`);
+    const slides = await readPptx(filePath);
+    res.json(slides);
+  });
   // Friendly error messages (must be AFTER all the routes)
   app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
     if (err instanceof multer.MulterError && err.code === "LIMIT_FILE_SIZE") {
