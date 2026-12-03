@@ -1,4 +1,7 @@
-import express from "express";
+import express, { type NextFunction, type Request, type Response } from "express";
+import fs from "node:fs";
+import path from "node:path";
+import multer from "multer";
 import cors from "cors";
 import { db } from "./db.js";
 
@@ -6,7 +9,19 @@ const app = express();
 
 app.use(cors());
 app.use(express.json());
+// ---------- File uploads ----------
+const UPLOAD_DIR = path.resolve("uploads"); // the server/uploads folder
+fs.mkdirSync(UPLOAD_DIR, { recursive: true }); // create it if missing
 
+const upload = multer({
+  dest: UPLOAD_DIR,
+  limits: { fileSize: 25 * 1024 * 1024 }, // 25 MB
+  fileFilter: (req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase();
+    if (ext === ".pptx" || ext === ".pdf") cb(null, true);
+    else cb(new Error("WRONG_TYPE"));
+  },
+});
 // Test route
 app.get("/api/health", (req, res) => {
   res.json({ status: "ok", message: "Checker server is running" });
@@ -90,6 +105,50 @@ app.put("/api/rules", (req, res) => {
     }
   
     res.json({ ok: true });
+  });
+  // Upload a file and create a scan
+app.post("/api/scans", upload.single("file"), (req, res) => {
+    const file = req.file;
+    if (!file) {
+      res.status(400).json({ error: "Please choose a file." });
+      return;
+    }
+  
+    const ext = path.extname(file.originalname).toLowerCase(); // ".pptx" or ".pdf"
+    const fileType = ext.slice(1);                              // "pptx" or "pdf"
+    // Keep names like "Präsentation.pptx" correct
+    const fileName = Buffer.from(file.originalname, "latin1").toString("utf8");
+  
+    // Add a row to the scans table
+    const result = db
+      .prepare("INSERT INTO scans (file_name, file_type) VALUES (?, ?)")
+      .run(fileName, fileType);
+    const id = Number(result.lastInsertRowid);
+  
+    // Rename the uploaded file to scan-<id>.pptx so we can find it later
+    fs.renameSync(file.path, path.join(UPLOAD_DIR, `scan-${id}${ext}`));
+  
+    res.status(201).json({ id });
+  });
+  
+  // List all scans, newest first
+  app.get("/api/scans", (req, res) => {
+    const scans = db.prepare("SELECT * FROM scans ORDER BY id DESC").all();
+    res.json(scans);
+  });
+  
+  // Friendly error messages (must be AFTER all the routes)
+  app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
+    if (err instanceof multer.MulterError && err.code === "LIMIT_FILE_SIZE") {
+      res.status(413).json({ error: "This file is over 25 MB. Please choose a smaller file." });
+      return;
+    }
+    if (err.message === "WRONG_TYPE") {
+      res.status(400).json({ error: "Only .pptx and .pdf files can be checked." });
+      return;
+    }
+    console.error(err);
+    res.status(500).json({ error: "Something went wrong on the server." });
   });
 const PORT = 3001;
 app.listen(PORT, () => {

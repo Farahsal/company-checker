@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ArrowRight, Upload as UploadIcon, X } from "lucide-react";
+import { api } from "../lib/api";
 
 const CATEGORIES = ["Branding", "Content", "Legal", "Layout"];
 const MAX_MB = 25;
@@ -9,7 +10,8 @@ export default function Upload() {
   const [file, setFile] = useState<File | null>(null);      // the chosen file
   const [error, setError] = useState("");                    // an error message
   const [checked, setChecked] = useState<string[]>(CATEGORIES); // ticked categories
-
+  const [uploading, setUploading] = useState(false);
+  const [uploadedId, setUploadedId] = useState<number | null>(null);
   // Runs when a file is chosen or dropped
   function pickFile(f: File) {
     const ext = f.name.split(".").pop()?.toLowerCase();
@@ -35,7 +37,21 @@ export default function Upload() {
       setChecked([...checked, category]);
     }
   }
-
+  // Send the file to the server
+  async function startCheck() {
+    if (!file) return;
+    setUploading(true);
+    setError("");
+    try {
+      const { id } = await api.uploadScan(file);
+      setUploadedId(id);
+      setFile(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Upload failed");
+    } finally {
+      setUploading(false);
+    }
+  }
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -79,7 +95,11 @@ export default function Upload() {
           {error && (
             <div className="rounded-xl bg-[#FEF2F2] px-4 py-3 text-sm text-[#991B1B]">{error}</div>
           )}
-
+          {uploadedId && (
+            <div className="rounded-xl bg-pass-bg px-4 py-3 text-sm font-semibold text-pass-text">
+              ✓ Uploaded! Saved as check #{uploadedId}. Reading and checking the file comes next.
+            </div>
+          )}
           {/* Chosen file card (only shows when a file is chosen) */}
           {file && (
             <div className="flex items-center gap-3.5 rounded-[16px] border border-[#E8EAF0] bg-white px-4 py-3.5">
@@ -128,11 +148,11 @@ export default function Upload() {
 
           {/* Start button (greyed out until a file is chosen) */}
           <button
-            disabled={!file || checked.length === 0}
-            onClick={() => console.log("Start check:", file?.name, checked)}
+                        disabled={!file || checked.length === 0 || uploading}
+                        onClick={startCheck}
             className="flex min-h-13 items-center justify-center gap-2 rounded-xl bg-[#4F46E5] text-base font-bold text-white hover:bg-[#4338CA] disabled:opacity-50"
           >
-            Start check <ArrowRight className="size-4.5" />
+                        {uploading ? "Uploading…" : <>Start check <ArrowRight className="size-4.5" /></>}
           </button>
         </div>
 
