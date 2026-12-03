@@ -5,6 +5,7 @@ import multer from "multer";
 import cors from "cors";
 import { db } from "./db.js";
 import { readPptx } from "./readers/pptx.js";
+import { runRules } from "./rules/index.js";
 
 const app = express();
 
@@ -152,6 +153,28 @@ app.get("/api/scans/:id/content", async (req, res) => {
     const filePath = path.join(UPLOAD_DIR, `scan-${scan.id}.pptx`);
     const slides = await readPptx(filePath);
     res.json(slides);
+  });
+  // Run the rules on an uploaded file and show what they found (for testing)
+app.get("/api/scans/:id/check", async (req, res) => {
+    const scan = db.prepare("SELECT * FROM scans WHERE id = ?").get(req.params.id) as any;
+    if (!scan) {
+      res.status(404).json({ error: "No check with this id" });
+      return;
+    }
+    if (scan.file_type !== "pptx") {
+      res.json({ message: "Checking PDFs comes later" });
+      return;
+    }
+  
+    const filePath = path.join(UPLOAD_DIR, `scan-${scan.id}.pptx`);
+    const slides = await readPptx(filePath);   // 1. read the file
+    const findings = runRules(slides);         // 2. run the rules
+  
+    res.json({
+      file: scan.file_name,
+      problemsFound: findings.length,
+      findings,
+    });
   });
   // Friendly error messages (must be AFTER all the routes)
   app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
