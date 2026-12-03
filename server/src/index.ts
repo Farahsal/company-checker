@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import multer from "multer";
 import cors from "cors";
-import { db } from "./db.js";
+import { db, getSettings } from "./db.js";
 import { readPptx } from "./readers/pptx.js";
 import { runRules } from "./rules/index.js";
 
@@ -50,14 +50,8 @@ app.get("/api/rules", (req, res) => {
 
 // Brand settings, for the Brand & rules page
 app.get("/api/settings", (req, res) => {
-  const rows = db.prepare("SELECT key, value FROM settings").all() as { key: string; value: string }[];
-
-  // Turn the rows into one object: { companyName: "...", fonts: [...], ... }
-  const settings: Record<string, unknown> = {};
-  for (const row of rows) settings[row.key] = JSON.parse(row.value);
-
-  res.json(settings);
-});
+    res.json(getSettings());
+  });
 // Save all rules (the page sends the whole list)
 app.put("/api/rules", (req, res) => {
     const rules = req.body as any[];
@@ -168,7 +162,7 @@ app.get("/api/scans/:id/check", async (req, res) => {
   
     const filePath = path.join(UPLOAD_DIR, `scan-${scan.id}.pptx`);
     const slides = await readPptx(filePath);   // 1. read the file
-    const findings = runRules(slides);         // 2. run the rules
+    const findings = runRules(slides, getSettings());   // 2. run the rules with your brand settings
   
     res.json({
       file: scan.file_name,

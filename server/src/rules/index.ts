@@ -1,5 +1,5 @@
 import type { Slide } from "../readers/pptx.js";
-
+import type { BrandSettings } from "../db.js";
 // What a rule reports when it finds a problem
 export type Finding = {
   ruleId: string;     // which rule, e.g. "CL-05"
@@ -40,14 +40,114 @@ function noPlaceholderText(slides: Slide[]): Finding | null {
     tip: "Replace or delete the placeholder text before sharing the file.",
   };
 }
-
+// ---------- Rule BR-04: Company name spelled correctly ----------
+function companyNameSpelling(slides: Slide[], settings: BrandSettings): Finding | null {
+    const name = settings.companyName;               // e.g. "Northwind Studio"
+  
+    // Find the name in ANY casing or spacing: "northwind studio", "NorthWind  Studio"…
+    const words = name.split(" ");                    // ["Northwind", "Studio"]
+    const pattern = new RegExp(words.join("\\s*"), "gi");
+  
+    const badSlides: number[] = [];
+    const wrongVersions: string[] = [];
+  
+    for (const slide of slides) {
+      for (const match of slide.text.matchAll(pattern)) {
+        if (match[0] !== name) {                      // found it, but not spelled exactly right
+          badSlides.push(slide.number);
+          wrongVersions.push(match[0]);
+        }
+      }
+    }
+  
+    if (badSlides.length === 0) return null;
+  
+    return {
+      ruleId: "BR-04",
+      title: "Company name spelled differently",
+      slides: badSlides,
+      found: `"${wrongVersions[0]}"`,
+      expected: `"${name}"`,
+      tip: `Replace "${wrongVersions[0]}" with "${name}". In PowerPoint, Home › Replace finds every one at once.`,
+    };
+  }
+  
+  // ---------- Rule CL-06: No common typos ----------
+  function noCommonTypos(slides: Slide[]): Finding | null {
+    // Wrong spelling → correct spelling
+    const typos: Record<string, string> = {
+      teh: "the",
+      recieve: "receive",
+      seperate: "separate",
+      definately: "definitely",
+      occured: "occurred",
+      untill: "until",
+      wich: "which",
+      adress: "address",
+      buisness: "business",
+      managment: "management",
+    };
+  
+    const badSlides: number[] = [];
+    const found: string[] = [];
+  
+    for (const slide of slides) {
+      // Split the text into lowercase words
+      const words = slide.text.toLowerCase().match(/[a-z]+/g) ?? [];
+      for (const word of words) {
+        if (typos[word]) {
+          badSlides.push(slide.number);
+          found.push(`${word} → ${typos[word]}`);
+        }
+      }
+    }
+  
+    if (badSlides.length === 0) return null;
+  
+    return {
+      ruleId: "CL-06",
+      title: "Possible typo",
+      slides: badSlides,
+      found: found[0],
+      tip: `Fix the spelling: ${found[0]}. The spell checker (Review › Spelling) catches these as you type.`,
+    };
+  }
+  
+  // ---------- Rule LA-02: Not too many words ----------
+  function notTooManyWords(slides: Slide[]): Finding | null {
+    const maxWords = 80;
+  
+    const badSlides: number[] = [];
+    let most = 0;
+  
+    for (const slide of slides) {
+      const wordCount = slide.text.split(/\s+/).filter((w) => w.length > 0).length;
+      if (wordCount > maxWords) {
+        badSlides.push(slide.number);
+        most = Math.max(most, wordCount);
+      }
+    }
+  
+    if (badSlides.length === 0) return null;
+  
+    return {
+      ruleId: "LA-02",
+      title: "Too many words on one slide",
+      slides: badSlides,
+      found: `${most} words`,
+      expected: `${maxWords} max`,
+      tip: "Keep the key points as short bullets, and move the details to the speaker notes.",
+    };
+  }
 // ---------- Run all the rules ----------
-export function runRules(slides: Slide[]): Finding[] {
-  const results = [
-    noPlaceholderText(slides),
-    // more rules will go here
-  ];
-
-  // Keep only the rules that found something
-  return results.filter((r): r is Finding => r !== null);
-}
+export function runRules(slides: Slide[], settings: BrandSettings): Finding[] {
+    const results = [
+      noPlaceholderText(slides),
+      companyNameSpelling(slides, settings),
+      noCommonTypos(slides),
+      notTooManyWords(slides),
+    ];
+  
+    // Keep only the rules that found something
+    return results.filter((r): r is Finding => r !== null);
+  }

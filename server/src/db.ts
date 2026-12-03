@@ -99,3 +99,19 @@ if (settingsCount.n === 0) {
   );
   console.log("Added the default brand settings to the database");
 }
+// ---------- Helpers ----------
+
+// The brand settings as one object: { companyName, footerText, fonts, colors }
+export type BrandSettings = {
+    companyName: string;
+    footerText: string;
+    fonts: string[];
+    colors: { name: string; hex: string }[];
+  };
+  
+  export function getSettings(): BrandSettings {
+    const rows = db.prepare("SELECT key, value FROM settings").all() as { key: string; value: string }[];
+    const settings: Record<string, unknown> = {};
+    for (const row of rows) settings[row.key] = JSON.parse(row.value);
+    return settings as BrandSettings;
+  }
