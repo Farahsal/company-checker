@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
 import { CheckRow } from "../components/CheckRow";
-import { checks, type Check } from "../mocks/history";
+import type { Check } from "../mocks/history";
+import { api } from "../lib/api";
+import { toCheck } from "../lib/checks";
 
 const FILTERS = [
   { key: "all", label: "All" },
@@ -15,6 +17,21 @@ type FilterKey = (typeof FILTERS)[number]["key"];
 export default function History() {
   const [filter, setFilter] = useState<FilterKey>("all");
   const [search, setSearch] = useState("");
+  const [checks, setChecks] = useState<Check[]>([]); // the real list from the server
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  // Load all checks once, when the page opens
+  useEffect(() => {
+    api
+      .getScans()
+      .then((list) => setChecks(list.map(toCheck))) // server shape → row shape
+      .catch(() => setError("Couldn't load your checks. Is the server running?"))
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) return <p className="text-[#6B7280]">Loading your checks…</p>;
+  if (error) return <p className="text-[#991B1B]">{error}</p>;
 
   // Keep only the checks that match the filter AND the search text
   const shown = checks.filter(
