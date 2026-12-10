@@ -134,11 +134,19 @@ app.post("/api/scans", upload.single("file"), async (req, res) => {
     res.status(201).json({ id });
   });
   
-  // List all scans, newest first
-  app.get("/api/scans", (req, res) => {
-    const scans = db.prepare("SELECT * FROM scans ORDER BY id DESC").all();
-    res.json(scans);
-  });
+// List all checks, newest first, with how many issues each one has
+app.get("/api/scans", (req, res) => {
+  const scans = db
+    .prepare(
+      `SELECT scans.*,
+         (SELECT COUNT(*) FROM issues WHERE issues.scan_id = scans.id AND issues.severity = 'must') AS must_count,
+         (SELECT COUNT(*) FROM issues WHERE issues.scan_id = scans.id) AS issue_count
+       FROM scans
+       ORDER BY id DESC`,
+    )
+    .all();
+  res.json(scans);
+});
   // Show what the reader found in an uploaded file (for testing)
 app.get("/api/scans/:id/content", async (req, res) => {
     const scan = db.prepare("SELECT * FROM scans WHERE id = ?").get(req.params.id) as any;

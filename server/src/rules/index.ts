@@ -246,12 +246,15 @@ function approvedFonts(slides: Slide[], settings: BrandSettings): Finding | null
   }
 // ---------- Run all the rules ----------
 export function runRules(slides: Slide[], settings: BrandSettings): Finding[] {
-    const results = [
-      noPlaceholderText(slides),
-      companyNameSpelling(slides, settings),
-      noCommonTypos(slides),
-      notTooManyWords(slides),
-    ];
+  const results = [
+    noPlaceholderText(slides),
+    companyNameSpelling(slides, settings),
+    noCommonTypos(slides),
+    notTooManyWords(slides),
+    approvedFonts(slides, settings),
+    brandColors(slides, settings),
+    confidentialFooter(slides, settings),
+  ];
   
     // Keep only the rules that found something
     return results.filter((r): r is Finding => r !== null);
