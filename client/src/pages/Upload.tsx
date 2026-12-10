@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArrowRight, Upload as UploadIcon, X } from "lucide-react";
 import { api } from "../lib/api";
+import { useNavigate } from "react-router";
 
 const CATEGORIES = ["Branding", "Content", "Legal", "Layout"];
 const MAX_MB = 25;
@@ -11,7 +12,7 @@ export default function Upload() {
   const [error, setError] = useState("");                    // an error message
   const [checked, setChecked] = useState<string[]>(CATEGORIES); // ticked categories
   const [uploading, setUploading] = useState(false);
-  const [uploadedId, setUploadedId] = useState<number | null>(null);
+  const navigate = useNavigate(); // lets the page move to another page
   // Runs when a file is chosen or dropped
   function pickFile(f: File) {
     const ext = f.name.split(".").pop()?.toLowerCase();
@@ -44,8 +45,7 @@ export default function Upload() {
     setError("");
     try {
       const { id } = await api.uploadScan(file);
-      setUploadedId(id);
-      setFile(null);
+      navigate(`/results/${id}`); // go to this file's results
     } catch (e) {
       setError(e instanceof Error ? e.message : "Upload failed");
     } finally {
@@ -95,11 +95,7 @@ export default function Upload() {
           {error && (
             <div className="rounded-xl bg-[#FEF2F2] px-4 py-3 text-sm text-[#991B1B]">{error}</div>
           )}
-          {uploadedId && (
-            <div className="rounded-xl bg-pass-bg px-4 py-3 text-sm font-semibold text-pass-text">
-              ✓ Uploaded! Saved as check #{uploadedId}. Reading and checking the file comes next.
-            </div>
-          )}
+          
           {/* Chosen file card (only shows when a file is chosen) */}
           {file && (
             <div className="flex items-center gap-3.5 rounded-[16px] border border-[#E8EAF0] bg-white px-4 py-3.5">

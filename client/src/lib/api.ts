@@ -6,6 +6,31 @@ export type BrandSettings = {
   fonts: string[];
   colors: { name: string; hex: string }[];
 };
+// One issue, as the server sends it
+export type ServerIssue = {
+  id: number;
+  scan_id: number;
+  rule_id: string;
+  title: string;
+  severity: "must" | "should" | "nice";
+  location: string;
+  found: string | null;
+  expected: string | null;
+  tip: string | null;
+  fixed: number; // 1 = fixed, 0 = not
+};
+
+// One scan with its issues
+export type ServerScan = {
+  id: number;
+  file_name: string;
+  file_type: "pptx" | "pdf";
+  status: "processing" | "done" | "failed";
+  score: number | null;
+  passed: number | null; // 1 = passed, 0 = failed
+  created_at: string;
+  issues: ServerIssue[];
+};
 
 // Small helper: call the server and turn the answer into data
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
@@ -24,13 +49,16 @@ export const api = {
   getSettings: () => request<BrandSettings>("/api/settings"),
   saveSettings: (settings: BrandSettings) =>
     request("/api/settings", { method: "PUT", body: JSON.stringify(settings) }),
-    // Upload works differently: it sends the file itself, not JSON
-    uploadScan: async (file: File) => {
-        const form = new FormData();
-        form.append("file", file);
-        const res = await fetch("/api/scans", { method: "POST", body: form });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error ?? "Upload failed");
-        return data as { id: number };
-      },
+
+  getScan: (id: number) => request<ServerScan>(`/api/scans/${id}`),
+
+  // Upload works differently: it sends the file itself, not JSON
+  uploadScan: async (file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    const res = await fetch("/api/scans", { method: "POST", body: form });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error ?? "Upload failed");
+    return data as { id: number };
+  },
 };
