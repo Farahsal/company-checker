@@ -6,6 +6,7 @@ import cors from "cors";
 import { db, getSettings } from "./db.js";
 import { readPptx } from "./readers/pptx.js";
 import { runRules } from "./rules/index.js";
+import { checkScan } from "./check.js";
 
 const app = express();
 
@@ -103,7 +104,7 @@ app.put("/api/rules", (req, res) => {
     res.json({ ok: true });
   });
   // Upload a file and create a scan
-app.post("/api/scans", upload.single("file"), (req, res) => {
+app.post("/api/scans", upload.single("file"), async (req, res) => {
     const file = req.file;
     if (!file) {
       res.status(400).json({ error: "Please choose a file." });
@@ -122,7 +123,13 @@ app.post("/api/scans", upload.single("file"), (req, res) => {
     const id = Number(result.lastInsertRowid);
   
     // Rename the uploaded file to scan-<id>.pptx so we can find it later
-    fs.renameSync(file.path, path.join(UPLOAD_DIR, `scan-${id}${ext}`));
+    const finalPath = path.join(UPLOAD_DIR, `scan-${id}${ext}`);
+  fs.renameSync(file.path, finalPath);
+
+  // Check PowerPoints straight away (PDFs come later)
+  if (fileType === "pptx") {
+    await checkScan(id, finalPath);
+  }
   
     res.status(201).json({ id });
   });
@@ -148,28 +155,39 @@ app.get("/api/scans/:id/content", async (req, res) => {
     const slides = await readPptx(filePath);
     res.json(slides);
   });
-  // Run the rules on an uploaded file and show what they found (for testing)
+// Check a file again and save the results (handy for files uploaded earlier)
 app.get("/api/scans/:id/check", async (req, res) => {
-    const scan = db.prepare("SELECT * FROM scans WHERE id = ?").get(req.params.id) as any;
-    if (!scan) {
-      res.status(404).json({ error: "No check with this id" });
-      return;
-    }
-    if (scan.file_type !== "pptx") {
-      res.json({ message: "Checking PDFs comes later" });
-      return;
-    }
-  
-    const filePath = path.join(UPLOAD_DIR, `scan-${scan.id}.pptx`);
-    const slides = await readPptx(filePath);   // 1. read the file
-    const findings = runRules(slides, getSettings());   // 2. run the rules with your brand settings
-  
-    res.json({
-      file: scan.file_name,
-      problemsFound: findings.length,
-      findings,
-    });
-  });
+  const scan = db.prepare("SELECT * FROM scans WHERE id = ?").get(req.params.id) as any;
+  if (!scan) {
+    res.status(404).json({ error: "No check with this id" });
+    return;
+  }
+  if (scan.file_type !== "pptx") {
+    res.json({ message: "Checking PDFs comes later" });
+    return;
+  }
+
+  const filePath = path.join(UPLOAD_DIR, `scan-${scan.id}.pptx`);
+  const result = await checkScan(scan.id, filePath);
+  res.json(result);
+});
+// One scan with all its issues (for the Results page)
+app.get("/api/scans/:id", (req, res) => {
+  const scan = db.prepare("SELECT * FROM scans WHERE id = ?").get(req.params.id) as any;
+  if (!scan) {
+    res.status(404).json({ error: "No check with this id" });
+    return;
+  }
+
+  const issues = db
+    .prepare(`
+      SELECT * FROM issues WHERE scan_id = ?
+      ORDER BY CASE severity WHEN 'must' THEN 0 WHEN 'should' THEN 1 ELSE 2 END, id
+    `)
+    .all(scan.id);
+
+  res.json({ ...scan, issues });
+});
   // Friendly error messages (must be AFTER all the routes)
   app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
     if (err instanceof multer.MulterError && err.code === "LIMIT_FILE_SIZE") {
