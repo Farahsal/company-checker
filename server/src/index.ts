@@ -212,6 +212,31 @@ app.get("/api/scans/:id", (req, res) => {
 
   res.json({ ...scan, issues });
 });
+
+// Mark one issue as fixed (or not fixed)
+app.patch("/api/issues/:id", (req, res) => {
+  const fixed = req.body.fixed ? 1 : 0; // SQLite stores true/false as 1/0
+  const result = db.prepare("UPDATE issues SET fixed = ? WHERE id = ?").run(fixed, req.params.id);
+  if (result.changes === 0) {
+    res.status(404).json({ error: "No issue with this id" });
+    return;
+  }
+  res.json({ ok: true });
+});
+
+// Delete a check: its row, its issues, and its uploaded file
+app.delete("/api/scans/:id", (req, res) => {
+  const scan = db.prepare("SELECT * FROM scans WHERE id = ?").get(req.params.id) as
+    | { id: number; file_type: string }
+    | undefined;
+  if (!scan) {
+    res.status(404).json({ error: "No check with this id" });
+    return;
+  }
+  db.prepare("DELETE FROM scans WHERE id = ?").run(scan.id); // its issues are deleted too (cascade)
+  fs.rmSync(path.join(UPLOAD_DIR, `scan-${scan.id}.${scan.file_type}`), { force: true }); // delete the file
+  res.json({ ok: true });
+});
   // Friendly error messages (must be AFTER all the routes)
   app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
     if (err instanceof multer.MulterError && err.code === "LIMIT_FILE_SIZE") {
