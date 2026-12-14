@@ -147,6 +147,22 @@ app.get("/api/scans", (req, res) => {
     .all();
   res.json(scans);
 });
+// The rules that fail most often, and in how many files
+app.get("/api/stats/mistakes", (req, res) => {
+  const mistakes = db
+    .prepare(
+      `SELECT rule_id,
+              title AS label,
+              COUNT(DISTINCT scan_id) AS files,
+              MAX(tip) AS tip
+       FROM issues
+       GROUP BY rule_id
+       ORDER BY files DESC, label
+       LIMIT 4`,
+    )
+    .all();
+  res.json(mistakes);
+});
   // Show what the reader found in an uploaded file (for testing)
 app.get("/api/scans/:id/content", async (req, res) => {
     const scan = db.prepare("SELECT * FROM scans WHERE id = ?").get(req.params.id) as any;

@@ -31,6 +31,8 @@ export type ServerScan = {
   created_at: string;
   issues: ServerIssue[];
 };
+// One "common mistake": a rule and how many files broke it
+export type Mistake = { rule_id: string; label: string; files: number; tip: string | null };
 // One check in the list (no issues, but with counts)
 export type ServerScanSummary = Omit<ServerScan, "issues"> & {
   must_count: number;
@@ -56,6 +58,7 @@ export const api = {
 
   getScan: (id: number) => request<ServerScan>(`/api/scans/${id}`),
   getScans: () => request<ServerScanSummary[]>("/api/scans"),
+  getMistakes: () => request<Mistake[]>("/api/stats/mistakes"),
   // Upload works differently: it sends the file itself, not JSON
   uploadScan: async (file: File) => {
     const form = new FormData();

@@ -4,19 +4,24 @@ import { QuickDrop } from "../components/QuickDrop";
 import { NeedsAttention } from "../components/NeedsAttention";
 import { CommonMistakes } from "../components/CommonMistakes";
 import { RecentChecks } from "../components/RecentChecks";
-import { api } from "../lib/api";
+import { api, type Mistake } from "../lib/api";
 import { toCheck } from "../lib/checks";
 import type { Check } from "../mocks/history";
 
 export default function Home() {
   const [checks, setChecks] = useState<Check[]>([]); // all checks, newest first
-
+  const [mistakes, setMistakes] = useState<Mistake[]>([]); // common mistakes
   // Load all checks once, when the page opens
   useEffect(() => {
     api
       .getScans()
       .then((list) => setChecks(list.map(toCheck)))
       .catch(() => console.log("Couldn't load checks. Is the server running?"));
+
+    api
+    .getMistakes()
+    .then(setMistakes)
+    .catch(() => console.log("Couldn't load common mistakes."));
   }, []);
 
   // Only checks that got a score count for the stats
@@ -65,7 +70,7 @@ export default function Home() {
       </div>
       <div className="mt-6 grid grid-cols-2 gap-4">
         <NeedsAttention checks={needsFixes} />
-        <CommonMistakes />
+        <CommonMistakes mistakes={mistakes} />
       </div>
       <RecentChecks checks={lastFive} />
     </div>
