@@ -32,7 +32,7 @@ export default function Home() {
 
   const lastFive = scored.slice(0, 5);
   const lastFiveNeedFixes = lastFive.filter((c) => c.status === "needs_fixes").length;
-
+  const needsFixes = scored.filter((c) => c.status === "needs_fixes").slice(0, 3); // up to 3 files
   // "Good morning" / "Good afternoon" / "Good evening"
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
@@ -64,10 +64,10 @@ export default function Home() {
         />
       </div>
       <div className="mt-6 grid grid-cols-2 gap-4">
-        <NeedsAttention />
+        <NeedsAttention checks={needsFixes} />
         <CommonMistakes />
       </div>
-      <RecentChecks />
+      <RecentChecks checks={lastFive} />
     </div>
   );
 }
