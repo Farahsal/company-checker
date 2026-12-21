@@ -1,9 +1,15 @@
 import { useState } from "react";
 import { ArrowRight, FileText, Sparkles } from "lucide-react";
 import type { Issue } from "../mocks/scan";
-
+import { api } from "../lib/api";
 export function IssueCard({ issue }: { issue: Issue }) {
-  const [fixed, setFixed] = useState(false);
+  const [fixed, setFixed] = useState(issue.fixed ?? false); // start with what the server saved
+
+  // Tick or untick: update the screen, then save it on the server
+  function toggleFixed(checked: boolean) {
+    setFixed(checked);
+    api.setIssueFixed(issue.id, checked).catch(() => setFixed(!checked)); // undo if saving failed
+  }
 
   return (
     <div className={`flex gap-5 rounded-[16px] border border-[#E8EAF0] bg-white p-5 ${fixed ? "opacity-60" : ""}`}>
@@ -50,7 +56,7 @@ export function IssueCard({ issue }: { issue: Issue }) {
           <input
             type="checkbox"
             checked={fixed}
-            onChange={(e) => setFixed(e.target.checked)}
+            onChange={(e) => toggleFixed(e.target.checked)}
             className="size-4.5 accent-[#4F46E5]"
           />
           Mark as fixed

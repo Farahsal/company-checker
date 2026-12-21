@@ -12,6 +12,7 @@ export type Issue = {
   found?: string;
   expected?: string;
   tip?: string;
+  fixed?: boolean;
 };
 
 export const scan = {

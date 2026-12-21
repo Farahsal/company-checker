@@ -59,6 +59,8 @@ export const api = {
   getScan: (id: number) => request<ServerScan>(`/api/scans/${id}`),
   getScans: () => request<ServerScanSummary[]>("/api/scans"),
   getMistakes: () => request<Mistake[]>("/api/stats/mistakes"),
+  setIssueFixed: (id: number, fixed: boolean) =>
+  request(`/api/issues/${id}`, { method: "PATCH", body: JSON.stringify({ fixed }) }),
   // Upload works differently: it sends the file itself, not JSON
   uploadScan: async (file: File) => {
     const form = new FormData();

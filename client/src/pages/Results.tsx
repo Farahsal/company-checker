@@ -58,6 +58,7 @@ export default function Results() {
     found: i.found ?? undefined,       // null → undefined
     expected: i.expected ?? undefined,
     tip: i.tip ?? undefined,
+    fixed: i.fixed === 1,
   }));
 
   // Category bars: a rule "passed" if it's turned on and has no issue
