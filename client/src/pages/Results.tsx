@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
-import { Download, RotateCw } from "lucide-react";
+import { Link, useNavigate, useParams } from "react-router";
+import { Download, RotateCw, Trash2 } from "lucide-react";
 import { ScoreRing } from "../components/ScoreRing";
 import { IssueCard } from "../components/IssueCard";
 import { IssueRow } from "../components/IssueRow";
@@ -18,6 +18,7 @@ const CATEGORY_NAMES = ["Branding", "Content", "Legal", "Layout"];
 
 export default function Results() {
   const { id } = useParams(); // the number in the address, e.g. /results/5 → "5"
+  const navigate = useNavigate(); 
 
   // Things this page remembers:
   const [scan, setScan] = useState<ServerScan | null>(null); // the check from the server
@@ -42,6 +43,17 @@ export default function Results() {
   if (loading) return <p className="text-[#6B7280]">Loading results…</p>;
   if (error || !scan) return <p className="text-[#991B1B]">{error || "Check not found."}</p>;
 
+  async function deleteCheck() {
+    if (!scan) return;
+    const sure = window.confirm(`Delete "${scan.file_name}"? This can't be undone.`);
+    if (!sure) return;
+    try {
+      await api.deleteScan(scan.id);
+      navigate("/history");
+    } catch {
+      setError("Couldn't delete this check. Is the server running?");
+    }
+  }     
   // Find a rule's category (Branding, Content…) from its id, e.g. "BR-01"
   function categoryOf(ruleId: string) {
     return rules.find((r) => r.id === ruleId)?.category ?? "Other";
@@ -94,6 +106,12 @@ export default function Results() {
           <p className="mt-1 text-sm text-[#6B7280]">{details}</p>
         </div>
         <div className="flex gap-2">
+          <button
+            onClick={deleteCheck}
+            className="flex min-h-11 items-center gap-2 rounded-[10px] border border-[#FECACA] bg-white px-4 text-sm font-semibold text-[#B91C1C] hover:bg-[#FEF2F2]"
+          >
+            <Trash2 className="size-4.5" /> Delete
+          </button>
           <button className="flex min-h-11 items-center gap-2 rounded-[10px] border border-[#D1D5DB] bg-white px-4 text-sm font-semibold text-[#111827] hover:bg-[#F1F2F6]">
             <Download className="size-4.5" /> Download report
           </button>
