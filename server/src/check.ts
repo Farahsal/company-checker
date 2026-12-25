@@ -1,7 +1,7 @@
 import { db, getSettings } from "./db.js";
 import { readPptx } from "./readers/pptx.js";
 import { runRules } from "./rules/index.js";
-
+import { runCustomRules, type CustomRule } from "./rules/custom.js"; 
 // [2] → "Slide 2",  [1, 3] → "Slides 1, 3",  all of them → "All slides"
 function formatLocation(slideNumbers: number[], totalSlides: number): string {
   if (slideNumbers.length === 0) return "Whole file";
@@ -16,13 +16,20 @@ export async function checkScan(scanId: number, filePath: string) {
   const slides = await readPptx(filePath);
   const findings = runRules(slides, getSettings());
 
-  // 2. Get the rules from the database (on/off and level from Brand & rules)
-  const rules = db.prepare("SELECT id, severity, enabled FROM rules").all() as {
+  const rules = db.prepare("SELECT id, name, severity, enabled, check_json FROM rules").all() as {
     id: string;
+    name: string;
     severity: "must" | "should" | "nice";
     enabled: number;
+    check_json: string | null;
   }[];
   const ruleById = new Map(rules.map((r) => [r.id, r]));
+
+  // 2b. Run your own custom rules too (only custom rules have a check_json)
+  const customRules: CustomRule[] = rules
+    .filter((r) => r.check_json)
+    .map((r) => ({ id: r.id, name: r.name, check: JSON.parse(r.check_json!) }));
+  findings.push(...runCustomRules(slides, customRules));
 
   // 3. Keep only the problems from rules that are switched ON
   const issues = findings.filter((f) => ruleById.get(f.ruleId)?.enabled === 1);
