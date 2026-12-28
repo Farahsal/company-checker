@@ -2,9 +2,10 @@ import { useState } from "react";
 import { ArrowRight, Upload as UploadIcon, X } from "lucide-react";
 import { api } from "../lib/api";
 import { useNavigate } from "react-router";
+import { fileProblem } from "../lib/files";
 
 const CATEGORIES = ["Branding", "Content", "Legal", "Layout"];
-const MAX_MB = 25;
+
 
 export default function Upload() {
   // Things this page remembers:
@@ -15,14 +16,9 @@ export default function Upload() {
   const navigate = useNavigate(); // lets the page move to another page
   // Runs when a file is chosen or dropped
   function pickFile(f: File) {
-    const ext = f.name.split(".").pop()?.toLowerCase();
-    if (ext !== "pptx" && ext !== "pdf") {
-      setError(`"${f.name}" can't be checked. Please choose a .pptx or .pdf file.`);
-      setFile(null);
-      return;
-    }
-    if (f.size > MAX_MB * 1024 * 1024) {
-      setError(`"${f.name}" is over ${MAX_MB} MB. Please choose a smaller file.`);
+    const problem = fileProblem(f); // shared check (also used by the Home page drop box)
+    if (problem) {
+      setError(problem);
       setFile(null);
       return;
     }
