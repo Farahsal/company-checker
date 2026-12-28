@@ -5,9 +5,8 @@ import { ScoreRing } from "../components/ScoreRing";
 import { IssueCard } from "../components/IssueCard";
 import { IssueRow } from "../components/IssueRow";
 import { api, type ServerScan } from "../lib/api";
-import type { Issue, Severity } from "../mocks/scan";
-import type { Rule } from "../mocks/settings";
-
+import type { Issue, Rule, Severity } from "../types";
+import { isBuilt } from "../lib/rules";
 const SECTIONS: { key: Severity; label: string; dot: string }[] = [
   { key: "must", label: "Must fix", dot: "bg-[#DC2626]" },
   { key: "should", label: "Should fix", dot: "bg-[#F59E0B]" },
@@ -76,7 +75,7 @@ export default function Results() {
   // Category bars: a rule "passed" if it's turned on and has no issue
   const failedRuleIds = issues.map((i) => i.ruleId);
   const categories = CATEGORY_NAMES.map((name) => {
-    const enabled = rules.filter((r) => r.category === name && r.enabled);
+    const enabled = rules.filter((r) => r.category === name && r.enabled && isBuilt(r)); // only rules that really check
     const passed = enabled.filter((r) => !failedRuleIds.includes(r.id)).length;
     return { name, passed, total: enabled.length };
   });

@@ -2,8 +2,8 @@ import { useState } from "react";
 import { ChevronDown, Plus, Trash2 } from "lucide-react";
 import { Toggle } from "./Toggle";
 import { AddRuleForm } from "./AddRuleForm";
-import type { Rule } from "../mocks/settings";
-
+import type { Rule } from "../types";
+import { isBuilt } from "../lib/rules";
 const SEVERITY = {
   must: { label: "Must fix", className: "bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA] hover:border-[#F87171]", dot: "bg-[#DC2626]" },
   should: { label: "Should fix", className: "bg-[#FFF7E6] text-[#B45309] border-[#FDE68A] hover:border-[#F59E0B]", dot: "bg-[#F59E0B]" },
@@ -40,12 +40,18 @@ export function RuleGroup({ title, rules, startOpen = false, onToggle, onSeverit
         <>
           {/* The rules in this section */}
           {rules.map((rule) => (
-            <div key={rule.id} className="flex items-center gap-4 border-t border-[#F1F2F6] px-4.5 py-3.5">
+                        <div
+                        key={rule.id}
+                        className={`flex items-center gap-4 border-t border-[#F1F2F6] px-4.5 py-3.5 ${isBuilt(rule) ? "" : "opacity-60"}`}
+                      >
               <div className="flex-1">
                 <div className={`flex items-center gap-2 text-[15px] font-semibold ${rule.enabled ? "text-[#111827]" : "text-[#6B7280]"}`}>
                   {rule.name}
                   {rule.custom && (
                     <span className="rounded-full bg-[#EEF0FF] px-2 py-0.5 text-[11px] font-semibold text-[#4338CA]">Custom</span>
+                  )}
+                                    {!isBuilt(rule) && (
+                    <span className="rounded-full bg-[#F1F2F6] px-2 py-0.5 text-[11px] font-semibold text-[#6B7280]">Coming soon</span>
                   )}
                 </div>
                 <div className="text-[13px] text-[#6B7280]">{rule.description}</div>
