@@ -42,6 +42,24 @@ export default function Results() {
   if (loading) return <p className="text-[#6B7280]">Loading results…</p>;
   if (error || !scan) return <p className="text-[#991B1B]">{error || "Check not found."}</p>;
 
+  // The file couldn't be read (for example a scanned PDF with no real text)
+  if (scan.status === "failed") {
+    return (
+      <div className="flex flex-col gap-4">
+        <Link to="/history" className="text-[13px] font-semibold text-[#4338CA]">
+          ← All checks
+        </Link>
+        <h1 className="text-[28px] font-bold text-[#111827]">{scan.file_name}</h1>
+        <div className="rounded-[16px] border border-[#E8EAF0] bg-white p-6 text-[#374151]">
+          <p className="font-semibold text-[#111827]">We couldn't read this file.</p>
+          <p className="mt-1 text-sm">
+            If it's a scanned PDF (photos of pages), there's no text to check. Try exporting it again from
+            PowerPoint, Word or Google Slides.
+          </p>
+        </div>
+      </div>
+    );
+  }
   async function deleteCheck() {
     if (!scan) return;
     const sure = window.confirm(`Delete "${scan.file_name}"? This can't be undone.`);

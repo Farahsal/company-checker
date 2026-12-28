@@ -126,10 +126,13 @@ app.post("/api/scans", upload.single("file"), async (req, res) => {
     const finalPath = path.join(UPLOAD_DIR, `scan-${id}${ext}`);
   fs.renameSync(file.path, finalPath);
 
-  // Check PowerPoints straight away (PDFs come later)
-  if (fileType === "pptx") {
-    await checkScan(id, finalPath);
-  }
+    // Check the file straight away. If it can't be read, mark it as failed
+    try {
+      await checkScan(id, finalPath);
+    } catch (err) {
+      console.error(err);
+      db.prepare("UPDATE scans SET status = 'failed' WHERE id = ?").run(id);
+    }
   
     res.status(201).json({ id });
   });
@@ -182,16 +185,7 @@ app.get("/api/scans/:id/content", async (req, res) => {
 // Check a file again and save the results (handy for files uploaded earlier)
 app.get("/api/scans/:id/check", async (req, res) => {
   const scan = db.prepare("SELECT * FROM scans WHERE id = ?").get(req.params.id) as any;
-  if (!scan) {
-    res.status(404).json({ error: "No check with this id" });
-    return;
-  }
-  if (scan.file_type !== "pptx") {
-    res.json({ message: "Checking PDFs comes later" });
-    return;
-  }
-
-  const filePath = path.join(UPLOAD_DIR, `scan-${scan.id}.pptx`);
+  const filePath = path.join(UPLOAD_DIR, `scan-${scan.id}.${scan.file_type}`); // .pptx or .pdf
   const result = await checkScan(scan.id, filePath);
   res.json(result);
 });

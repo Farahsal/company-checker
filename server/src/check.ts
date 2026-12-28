@@ -1,5 +1,6 @@
 import { db, getSettings } from "./db.js";
 import { readPptx } from "./readers/pptx.js";
+import { readPdf } from "./readers/pdf.js";
 import { runRules } from "./rules/index.js";
 import { runCustomRules, type CustomRule } from "./rules/custom.js"; 
 // [2] → "Slide 2",  [1, 3] → "Slides 1, 3",  all of them → "All slides"
@@ -13,7 +14,14 @@ function formatLocation(slideNumbers: number[], totalSlides: number): string {
 // Read a file, run the rules, work out the score, and save everything
 export async function checkScan(scanId: number, filePath: string) {
   // 1. Read the file and run the rules
-  const slides = await readPptx(filePath);
+  const isPdf = filePath.toLowerCase().endsWith(".pdf");
+  const slides = isPdf ? await readPdf(filePath) : await readPptx(filePath);
+
+  // A scanned PDF (only pictures of pages) has no text we can check
+  if (slides.every((s) => !s.text.trim())) {
+    db.prepare("UPDATE scans SET status = 'failed' WHERE id = ?").run(scanId);
+    return { score: null, passed: false, issueCount: 0 };
+  }
   const findings = runRules(slides, getSettings());
 
   const rules = db.prepare("SELECT id, name, severity, enabled, check_json FROM rules").all() as {
