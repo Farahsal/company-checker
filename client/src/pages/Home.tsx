@@ -6,7 +6,7 @@ import { CommonMistakes } from "../components/CommonMistakes";
 import { RecentChecks } from "../components/RecentChecks";
 import { api, type Mistake } from "../lib/api";
 import { toCheck } from "../lib/checks";
-import type { Check } from "../mocks/history";
+import type { Check } from "../types";
 
 export default function Home() {
   const [checks, setChecks] = useState<Check[]>([]); // all checks, newest first
@@ -44,7 +44,7 @@ export default function Home() {
 
   return (
     <div>
-      <h1 className="text-[28px] font-bold text-[#111827]">{greeting}, Farah</h1>
+      <h1 className="text-[28px] font-bold text-[#111827]">{greeting}!</h1>
       <p className="mt-1.5 text-base text-[#6B7280]">
         {scored.length === 0
           ? "Check your first file to see your stats here."
